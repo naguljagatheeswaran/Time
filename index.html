@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Countdown to January 20, 2027</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div class="badge">Live Exact Countdown</div>
+      <h1>January 20, 2027</h1>
+      <p class="subtitle" id="target-info">Target: Jan 20, 2027, 00:00:00 (Local Time)</p>
+      <div class="controls">
+        <button id="tz-toggle" class="btn" type="button">Switch to UTC</button>
+      </div>
+    </header>
+
+    <section class="card" aria-labelledby="breakdown-heading">
+      <h2 id="breakdown-heading">Exact Calendar Breakdown</h2>
+      <div class="grid breakdown-grid" id="breakdown-grid">
+        <div class="unit-box">
+          <span class="value" id="bd-months">0</span>
+          <span class="label">Months</span>
+        </div>
+        <div class="unit-box">
+          <span class="value" id="bd-weeks">0</span>
+          <span class="label">Weeks</span>
+        </div>
+        <div class="unit-box">
+          <span class="value" id="bd-days">0</span>
+          <span class="label">Days</span>
+        </div>
+        <div class="unit-box">
+          <span class="value" id="bd-hours">00</span>
+          <span class="label">Hours</span>
+        </div>
+        <div class="unit-box">
+          <span class="value" id="bd-minutes">00</span>
+          <span class="label">Minutes</span>
+        </div>
+        <div class="unit-box">
+          <span class="value" id="bd-seconds">00</span>
+          <span class="label">Seconds</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="totals-heading">
+      <h2 id="totals-heading">Total Time Remaining (In Each Unit)</h2>
+      <div class="grid totals-grid">
+        <div class="total-box">
+          <span class="total-value" id="tot-months">0</span>
+          <span class="total-label">Total Months</span>
+        </div>
+        <div class="total-box">
+          <span class="total-value" id="tot-weeks">0</span>
+          <span class="total-label">Total Weeks</span>
+        </div>
+        <div class="total-box">
+          <span class="total-value" id="tot-days">0</span>
+          <span class="total-label">Total Days</span>
+        </div>
+        <div class="total-box">
+          <span class="total-value" id="tot-hours">0</span>
+          <span class="total-label">Total Hours</span>
+        </div>
+        <div class="total-box">
+          <span class="total-value" id="tot-minutes">0</span>
+          <span class="total-label">Total Minutes</span>
+        </div>
+        <div class="total-box">
+          <span class="total-value" id="tot-seconds">0</span>
+          <span class="total-label">Total Seconds</span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p id="now-display">Current time: --</p>
+      <p id="status-message" class="status"></p>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
