@@ -1,22 +1,37 @@
 (() => {
   const DEFAULT_TITLE = "January 20, 2027";
-  const DEFAULT_DATE_ISO = "2027-01-20T00:00:00";
   const PROGRESS_START_MS = new Date(2026, 0, 1, 0, 0, 0, 0).getTime();
+
+  const STORAGE_KEYS = {
+    deadlines: "tc_deadlines_v1",
+    tasks: "tc_tasks_v1",
+    focusPrefix: "tc_focus_",
+  };
 
   let useUTC = false;
   let soundEnabled = false;
   let zenMode = false;
   let activeMode = "countdown"; // "countdown" | "timer"
   let customTitle = DEFAULT_TITLE;
-  let customTargetMs = null; // null = default Jan 20, 2027
+  let customTargetMs = null;
   let lastSecondTick = -1;
   let countdownFinishedChimed = false;
 
-  // Timer state
+  // Timer & Pomodoro state
   let timerTotalMs = 5 * 60 * 1000;
   let timerRemainingMs = timerTotalMs;
   let timerRunning = false;
   let timerLastPerf = 0;
+
+  let pomoEnabled = false;
+  let pomoPhase = "focus"; // "focus" | "break"
+  let pomoSession = 1;
+  const POMO_FOCUS_MS = 25 * 60 * 1000;
+  const POMO_BREAK_MS = 5 * 60 * 1000;
+  const POMO_MAX_SESSIONS = 4;
+
+  // Daily focus tracker (accumulated ms)
+  let focusAccumMs = 0;
 
   // Web Audio API
   let audioCtx = null;
@@ -76,11 +91,14 @@
     targetInfo: document.getElementById("target-info"),
     tzToggle: document.getElementById("tz-toggle"),
     customizeToggle: document.getElementById("customize-toggle"),
+    saveDeadlineBtn: document.getElementById("save-deadline-btn"),
     shareBtn: document.getElementById("share-btn"),
     customForm: document.getElementById("custom-form"),
     customTitleInput: document.getElementById("custom-title-input"),
     customDateInput: document.getElementById("custom-date-input"),
     resetTargetBtn: document.getElementById("reset-target-btn"),
+    deadlinesCard: document.getElementById("deadlines-card"),
+    deadlinesList: document.getElementById("deadlines-list"),
     soundToggle: document.getElementById("sound-toggle"),
     zenToggle: document.getElementById("zen-toggle"),
     exitZen: document.getElementById("exit-zen"),
@@ -102,46 +120,169 @@
     totSeconds: document.getElementById("tot-seconds"),
     nowDisplay: document.getElementById("now-display"),
     statusMessage: document.getElementById("status-message"),
+    pomodoroToggle: document.getElementById("pomodoro-toggle"),
+    pomodoroStatus: document.getElementById("pomodoro-status"),
+    dailyFocusBadge: document.getElementById("daily-focus-badge"),
     timerHms: document.getElementById("timer-hms"),
     timerMs: document.getElementById("timer-ms"),
     timerProgressFill: document.getElementById("timer-progress-fill"),
+    timerInputs: document.getElementById("timer-inputs"),
+    timerPresets: document.getElementById("timer-presets"),
     tHrs: document.getElementById("t-hrs"),
     tMin: document.getElementById("t-min"),
     tSec: document.getElementById("t-sec"),
     timerStart: document.getElementById("timer-start"),
     timerPause: document.getElementById("timer-pause"),
     timerReset: document.getElementById("timer-reset"),
+    taskForm: document.getElementById("task-form"),
+    taskInput: document.getElementById("task-input"),
+    taskList: document.getElementById("task-list"),
+    clearDoneTasks: document.getElementById("clear-done-tasks"),
   };
 
   // Load URL params if present
   const params = new URLSearchParams(window.location.search);
-  if (params.get("title")) {
-    customTitle = params.get("title");
-  }
+  if (params.get("title")) customTitle = params.get("title");
   if (params.get("date")) {
     const parsed = new Date(params.get("date"));
-    if (!Number.isNaN(parsed.getTime())) {
-      customTargetMs = parsed.getTime();
+    if (!Number.isNaN(parsed.getTime())) customTargetMs = parsed.getTime();
+  }
+
+  // --- Daily Focus Tracker ---
+  function todayKey() {
+    const d = new Date();
+    return `${STORAGE_KEYS.focusPrefix}${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function loadDailyFocus() {
+    try {
+      const saved = parseInt(localStorage.getItem(todayKey()) || "0", 10);
+      focusAccumMs = Number.isFinite(saved) ? saved : 0;
+    } catch {
+      focusAccumMs = 0;
+    }
+    renderDailyFocus();
+  }
+
+  function saveDailyFocus() {
+    try {
+      localStorage.setItem(todayKey(), String(Math.floor(focusAccumMs)));
+    } catch {}
+  }
+
+  function renderDailyFocus() {
+    const totalMin = Math.floor(focusAccumMs / 60000);
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    els.dailyFocusBadge.textContent =
+      h > 0 ? `Focused today: ${h}h ${m}m` : `Focused today: ${m}m`;
+  }
+
+  // --- Saved Deadlines ---
+  function loadDeadlines() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.deadlines) || "[]");
+    } catch {
+      return [];
     }
   }
 
+  function saveDeadlines(list) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.deadlines, JSON.stringify(list));
+    } catch {}
+  }
+
+  function renderDeadlines() {
+    const list = loadDeadlines();
+    if (list.length === 0) {
+      els.deadlinesCard.classList.add("hidden");
+      return;
+    }
+    els.deadlinesCard.classList.remove("hidden");
+    els.deadlinesList.innerHTML = "";
+    const nowMs = Date.now();
+    list.forEach((item, idx) => {
+      const daysLeft = Math.max(0, Math.ceil((item.ms - nowMs) / 86400000));
+      const chip = document.createElement("div");
+      chip.className = "deadline-chip";
+      if (customTargetMs === item.ms && customTitle === item.title) {
+        chip.classList.add("active");
+      }
+      chip.innerHTML = `<span>${escapeHtml(item.title)}</span><span class="dl-days">${daysLeft}d</span><button type="button" class="dl-del" title="Remove">&times;</button>`;
+      chip.addEventListener("click", (e) => {
+        if (e.target.classList.contains("dl-del")) {
+          const next = loadDeadlines().filter((_, i) => i !== idx);
+          saveDeadlines(next);
+          renderDeadlines();
+          return;
+        }
+        customTitle = item.title;
+        customTargetMs = item.ms;
+        updateHeaderDisplay();
+        renderDeadlines();
+      });
+      els.deadlinesList.appendChild(chip);
+    });
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    }[c]));
+  }
+
+  // --- Study Task Checklist ---
+  function loadTasks() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.tasks) || "[]");
+    } catch {
+      return [];
+    }
+  }
+
+  function saveTasks(list) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(list));
+    } catch {}
+  }
+
+  function renderTasks() {
+    const tasks = loadTasks();
+    els.taskList.innerHTML = "";
+    tasks.forEach((task, idx) => {
+      const li = document.createElement("li");
+      li.className = `task-item${task.done ? " done" : ""}`;
+      li.innerHTML = `<label><input type="checkbox" ${task.done ? "checked" : ""} /><span>${escapeHtml(task.text)}</span></label><button type="button" class="task-del" title="Delete">&times;</button>`;
+      li.querySelector("input").addEventListener("change", (e) => {
+        const list = loadTasks();
+        list[idx].done = e.target.checked;
+        saveTasks(list);
+        renderTasks();
+      });
+      li.querySelector(".task-del").addEventListener("click", () => {
+        const list = loadTasks().filter((_, i) => i !== idx);
+        saveTasks(list);
+        renderTasks();
+      });
+      els.taskList.appendChild(li);
+    });
+  }
+
   function getTargetDate() {
-    if (customTargetMs !== null) {
-      return new Date(customTargetMs);
-    }
-    if (useUTC) {
-      return new Date(Date.UTC(2027, 0, 20, 0, 0, 0, 0));
-    }
+    if (customTargetMs !== null) return new Date(customTargetMs);
+    if (useUTC) return new Date(Date.UTC(2027, 0, 20, 0, 0, 0, 0));
     return new Date(2027, 0, 20, 0, 0, 0, 0);
   }
 
   function addMonths(date, months, utc) {
     const d = new Date(date.getTime());
-    if (utc) {
-      d.setUTCMonth(d.getUTCMonth() + months);
-    } else {
-      d.setMonth(d.getMonth() + months);
-    }
+    if (utc) d.setUTCMonth(d.getUTCMonth() + months);
+    else d.setMonth(d.getMonth() + months);
     return d;
   }
 
@@ -152,11 +293,8 @@
     let months = 0;
     while (true) {
       const next = addMonths(now, months + 1, utc);
-      if (next <= target) {
-        months++;
-      } else {
-        break;
-      }
+      if (next <= target) months++;
+      else break;
     }
     const afterMonths = addMonths(now, months, utc);
     let rem = target.getTime() - afterMonths.getTime();
@@ -183,13 +321,8 @@
     });
   }
 
-  function pad2(n) {
-    return String(n).padStart(2, "0");
-  }
-
-  function pad3(n) {
-    return String(n).padStart(3, "0");
-  }
+  function pad2(n) { return String(n).padStart(2, "0"); }
+  function pad3(n) { return String(n).padStart(3, "0"); }
 
   function updateMilestone(totalSeconds) {
     if (totalSeconds <= 0) {
@@ -226,9 +359,13 @@
 
   function updateHeaderDisplay() {
     if (activeMode === "timer") {
-      els.modeBadge.textContent = "Atmospheric Timer";
-      els.eventTitle.textContent = "Countdown Timer";
-      els.targetInfo.textContent = "Set a duration and start";
+      els.modeBadge.textContent = pomoEnabled ? "Pomodoro Cycle" : "Focus Timer";
+      els.eventTitle.textContent = pomoEnabled
+        ? (pomoPhase === "focus" ? "Focus Session" : "Short Break")
+        : "Countdown Timer";
+      els.targetInfo.textContent = pomoEnabled
+        ? `Session ${pomoSession} of ${POMO_MAX_SESSIONS}`
+        : "Set a duration and start";
       return;
     }
     els.modeBadge.textContent = "Live Exact Countdown";
@@ -266,7 +403,6 @@
     els.totMinutes.textContent = formatNumber(totalMinutes, 1);
     els.totSeconds.textContent = formatNumber(Math.floor(totalSeconds), 0);
 
-    // Progress bar
     const startMs = Math.min(PROGRESS_START_MS, target.getTime() - 1000);
     const span = Math.max(1, target.getTime() - startMs);
     const pct = Math.min(100, Math.max(0, ((now.getTime() - startMs) / span) * 100));
@@ -282,9 +418,7 @@
     const secFloor = Math.floor(totalSeconds);
     if (secFloor !== lastSecondTick) {
       lastSecondTick = secFloor;
-      if (diffMs > 0 && activeMode === "countdown") {
-        playTick();
-      }
+      if (diffMs > 0 && activeMode === "countdown") playTick();
       if (activeMode === "countdown") {
         document.title =
           diffMs === 0
@@ -320,17 +454,62 @@
     els.timerProgressFill.style.width = `${pct}%`;
 
     if (activeMode === "timer") {
-      document.title = `${pad2(h)}:${pad2(m)}:${pad2(s)} — Timer`;
+      const label = pomoEnabled ? (pomoPhase === "focus" ? "Focus" : "Break") : "Timer";
+      document.title = `${pad2(h)}:${pad2(m)}:${pad2(s)} — ${label}`;
     }
   }
 
   function syncTimerFromInputs() {
+    if (pomoEnabled) {
+      timerTotalMs = pomoPhase === "focus" ? POMO_FOCUS_MS : POMO_BREAK_MS;
+      timerRemainingMs = timerTotalMs;
+      renderTimer();
+      return;
+    }
     const h = Math.max(0, parseInt(els.tHrs.value, 10) || 0);
     const m = Math.max(0, Math.min(59, parseInt(els.tMin.value, 10) || 0));
     const s = Math.max(0, Math.min(59, parseInt(els.tSec.value, 10) || 0));
     timerTotalMs = (h * 3600 + m * 60 + s) * 1000;
     timerRemainingMs = timerTotalMs;
     renderTimer();
+  }
+
+  function updatePomodoroUI() {
+    els.pomodoroToggle.textContent = pomoEnabled ? "Pomodoro: On" : "Pomodoro: Off";
+    els.pomodoroStatus.classList.toggle("hidden", !pomoEnabled);
+    els.timerInputs.classList.toggle("hidden", pomoEnabled);
+    els.timerPresets.classList.toggle("hidden", pomoEnabled);
+    els.pomodoroStatus.textContent = `${pomoPhase === "focus" ? "Focus" : "Break"} • Session ${pomoSession} / ${POMO_MAX_SESSIONS}`;
+    updateHeaderDisplay();
+  }
+
+  function startTimer() {
+    if (timerRemainingMs <= 0) syncTimerFromInputs();
+    if (timerRemainingMs <= 0) return;
+    if (soundEnabled) ensureAudio();
+    timerRunning = true;
+    timerLastPerf = performance.now();
+    els.timerStart.disabled = true;
+    els.timerPause.disabled = false;
+  }
+
+  function pauseTimer() {
+    timerRunning = false;
+    els.timerStart.disabled = false;
+    els.timerPause.disabled = true;
+    saveDailyFocus();
+  }
+
+  function resetTimer() {
+    timerRunning = false;
+    els.timerStart.disabled = false;
+    els.timerPause.disabled = true;
+    if (pomoEnabled) {
+      pomoPhase = "focus";
+      pomoSession = 1;
+      updatePomodoroUI();
+    }
+    syncTimerFromInputs();
   }
 
   // Event listeners
@@ -373,12 +552,11 @@
     if (t) customTitle = t;
     if (els.customDateInput.value) {
       const d = new Date(els.customDateInput.value);
-      if (!Number.isNaN(d.getTime())) {
-        customTargetMs = d.getTime();
-      }
+      if (!Number.isNaN(d.getTime())) customTargetMs = d.getTime();
     }
     els.customForm.classList.add("hidden");
     updateHeaderDisplay();
+    renderDeadlines();
   });
 
   els.resetTargetBtn.addEventListener("click", () => {
@@ -387,6 +565,18 @@
     els.customForm.classList.add("hidden");
     window.history.replaceState({}, "", window.location.pathname);
     updateHeaderDisplay();
+    renderDeadlines();
+  });
+
+  els.saveDeadlineBtn.addEventListener("click", () => {
+    const list = loadDeadlines();
+    const ms = getTargetDate().getTime();
+    const exists = list.some((d) => d.title === customTitle && d.ms === ms);
+    if (!exists) {
+      list.push({ title: customTitle, ms });
+      saveDeadlines(list);
+      renderDeadlines();
+    }
   });
 
   els.shareBtn.addEventListener("click", async () => {
@@ -416,19 +606,29 @@
 
   els.zenToggle.addEventListener("click", () => setZen(!zenMode));
   els.exitZen.addEventListener("click", () => setZen(false));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && zenMode) setZen(false);
+
+  // Pomodoro toggle
+  els.pomodoroToggle.addEventListener("click", () => {
+    pomoEnabled = !pomoEnabled;
+    timerRunning = false;
+    els.timerStart.disabled = false;
+    els.timerPause.disabled = true;
+    pomoPhase = "focus";
+    pomoSession = 1;
+    updatePomodoroUI();
+    syncTimerFromInputs();
   });
 
   // Timer controls
   [els.tHrs, els.tMin, els.tSec].forEach((inp) => {
     inp.addEventListener("change", () => {
-      if (!timerRunning) syncTimerFromInputs();
+      if (!timerRunning && !pomoEnabled) syncTimerFromInputs();
     });
   });
 
   document.querySelectorAll(".preset-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (pomoEnabled) return;
       const sec = parseInt(btn.dataset.sec, 10);
       els.tHrs.value = Math.floor(sec / 3600);
       els.tMin.value = Math.floor((sec % 3600) / 60);
@@ -437,28 +637,47 @@
     });
   });
 
-  els.timerStart.addEventListener("click", () => {
-    if (timerRemainingMs <= 0) syncTimerFromInputs();
-    if (timerRemainingMs <= 0) return;
-    if (soundEnabled) ensureAudio();
-    timerRunning = true;
-    timerLastPerf = performance.now();
-    els.timerStart.disabled = true;
-    els.timerPause.disabled = false;
+  els.timerStart.addEventListener("click", startTimer);
+  els.timerPause.addEventListener("click", pauseTimer);
+  els.timerReset.addEventListener("click", resetTimer);
+
+  // Study tasks
+  els.taskForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = els.taskInput.value.trim();
+    if (!text) return;
+    const list = loadTasks();
+    list.push({ text, done: false });
+    saveTasks(list);
+    els.taskInput.value = "";
+    renderTasks();
   });
 
-  els.timerPause.addEventListener("click", () => {
-    timerRunning = false;
-    els.timerStart.disabled = false;
-    els.timerPause.disabled = true;
+  els.clearDoneTasks.addEventListener("click", () => {
+    const list = loadTasks().filter((t) => !t.done);
+    saveTasks(list);
+    renderTasks();
   });
 
-  els.timerReset.addEventListener("click", () => {
-    timerRunning = false;
-    els.timerStart.disabled = false;
-    els.timerPause.disabled = true;
-    syncTimerFromInputs();
+  // Keyboard shortcuts
+  document.addEventListener("keydown", (e) => {
+    const tag = e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+    if (e.key === "Escape" && zenMode) {
+      setZen(false);
+    } else if (e.key.toLowerCase() === "z") {
+      setZen(!zenMode);
+    } else if (e.code === "Space" && activeMode === "timer") {
+      e.preventDefault();
+      if (timerRunning) pauseTimer();
+      else startTimer();
+    } else if (e.key.toLowerCase() === "r" && activeMode === "timer") {
+      resetTimer();
+    }
   });
+
+  let focusSaveCounter = 0;
 
   function loop(perfNow) {
     const now = new Date();
@@ -468,18 +687,47 @@
       const dt = perfNow - timerLastPerf;
       timerLastPerf = perfNow;
       timerRemainingMs = Math.max(0, timerRemainingMs - dt);
+
+      if (!pomoEnabled || pomoPhase === "focus") {
+        focusAccumMs += dt;
+        focusSaveCounter += dt;
+        if (focusSaveCounter >= 5000) {
+          focusSaveCounter = 0;
+          saveDailyFocus();
+          renderDailyFocus();
+        }
+      }
+
       renderTimer();
+
       if (timerRemainingMs === 0) {
-        timerRunning = false;
-        els.timerStart.disabled = false;
-        els.timerPause.disabled = true;
         playChime();
+        saveDailyFocus();
+        renderDailyFocus();
+        if (pomoEnabled) {
+          if (pomoPhase === "focus") {
+            pomoPhase = "break";
+          } else {
+            pomoPhase = "focus";
+            pomoSession = pomoSession >= POMO_MAX_SESSIONS ? 1 : pomoSession + 1;
+          }
+          updatePomodoroUI();
+          syncTimerFromInputs();
+          timerLastPerf = performance.now();
+        } else {
+          timerRunning = false;
+          els.timerStart.disabled = false;
+          els.timerPause.disabled = true;
+        }
       }
     }
 
     requestAnimationFrame(loop);
   }
 
+  loadDailyFocus();
+  renderDeadlines();
+  renderTasks();
   updateHeaderDisplay();
   renderTimer();
   requestAnimationFrame(loop);

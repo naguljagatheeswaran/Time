@@ -19,7 +19,7 @@
         </div>
         <div class="utility-btns">
           <button id="sound-toggle" class="btn btn-sm" type="button" title="Toggle atmospheric tick & chime">Sound: Off</button>
-          <button id="zen-toggle" class="btn btn-sm" type="button" title="Toggle minimalist Zen mode">Zen Mode</button>
+          <button id="zen-toggle" class="btn btn-sm" type="button" title="Toggle minimalist Zen mode (Z)">Zen Mode</button>
         </div>
       </div>
 
@@ -30,11 +30,12 @@
       <div class="controls" id="countdown-controls">
         <button id="tz-toggle" class="btn" type="button">Switch to UTC</button>
         <button id="customize-toggle" class="btn" type="button">Customize Target</button>
+        <button id="save-deadline-btn" class="btn" type="button">+ Save Deadline</button>
         <button id="share-btn" class="btn" type="button">Copy Share Link</button>
       </div>
 
       <form id="custom-form" class="custom-form hidden" autocomplete="off">
-        <input id="custom-title-input" type="text" placeholder="Event title (e.g. Launch)" maxlength="60" />
+        <input id="custom-title-input" type="text" placeholder="Event title (e.g. Math Final)" maxlength="60" />
         <input id="custom-date-input" type="datetime-local" />
         <button type="submit" class="btn btn-accent">Apply</button>
         <button type="button" id="reset-target-btn" class="btn">Reset</button>
@@ -43,6 +44,14 @@
 
     <!-- COUNTDOWN VIEW -->
     <div id="countdown-view">
+      <section class="card deadlines-card hide-in-zen hidden" id="deadlines-card" aria-label="Saved Deadlines">
+        <div class="deadlines-header">
+          <h2>Saved Deadlines</h2>
+          <span class="deadlines-hint">Click to switch</span>
+        </div>
+        <div class="deadlines-list" id="deadlines-list"></div>
+      </section>
+
       <section class="card progress-card" aria-label="Progress">
         <div class="progress-header">
           <span class="progress-label">Elapsed Toward Target</span>
@@ -124,6 +133,12 @@
     <!-- TIMER VIEW -->
     <div id="timer-view" class="hidden">
       <section class="card timer-card">
+        <div class="timer-top-row hide-in-zen">
+          <button id="pomodoro-toggle" type="button" class="btn btn-sm">Pomodoro: Off</button>
+          <span id="pomodoro-status" class="pomo-badge hidden">Focus • Session 1 / 4</span>
+          <span id="daily-focus-badge" class="focus-badge">Focused today: 0m</span>
+        </div>
+
         <div class="timer-display">
           <span id="timer-hms">00:05:00</span><span class="timer-ms" id="timer-ms">.000</span>
         </div>
@@ -131,13 +146,13 @@
           <div class="progress-fill" id="timer-progress-fill" style="width: 100%;"></div>
         </div>
 
-        <div class="timer-inputs hide-in-zen">
+        <div class="timer-inputs hide-in-zen" id="timer-inputs">
           <label>Hrs <input id="t-hrs" type="number" min="0" max="99" value="0" /></label>
           <label>Min <input id="t-min" type="number" min="0" max="59" value="5" /></label>
           <label>Sec <input id="t-sec" type="number" min="0" max="59" value="0" /></label>
         </div>
 
-        <div class="timer-presets hide-in-zen">
+        <div class="timer-presets hide-in-zen" id="timer-presets">
           <button type="button" class="btn btn-sm preset-btn" data-sec="300">5m</button>
           <button type="button" class="btn btn-sm preset-btn" data-sec="900">15m</button>
           <button type="button" class="btn btn-sm preset-btn" data-sec="1500">25m</button>
@@ -150,10 +165,23 @@
           <button id="timer-reset" type="button" class="btn">Reset</button>
         </div>
       </section>
+
+      <section class="card tasks-card hide-in-zen" aria-label="Quick Study Checklist">
+        <div class="tasks-header">
+          <h2>Study Checklist</h2>
+          <button id="clear-done-tasks" type="button" class="btn btn-sm">Clear Done</button>
+        </div>
+        <form id="task-form" class="task-form" autocomplete="off">
+          <input id="task-input" type="text" placeholder="Add a study task (e.g. Ch. 4 problems)..." maxlength="80" />
+          <button type="submit" class="btn btn-accent btn-sm">Add</button>
+        </form>
+        <ul id="task-list" class="task-list"></ul>
+      </section>
     </div>
 
     <footer class="footer hide-in-zen">
       <p id="now-display">Current time: --</p>
+      <p class="shortcuts-hint">Shortcuts: <code>Space</code> Start/Pause • <code>R</code> Reset • <code>Z</code> Zen Mode</p>
       <p id="status-message" class="status"></p>
     </footer>
   </main>
