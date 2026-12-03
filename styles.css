@@ -1,14 +1,15 @@
 :root {
-  --bg: #040406;
-  --surface: #0a0a0f;
-  --surface-2: #0f1017;
-  --border: rgba(255, 255, 255, 0.06);
-  --border-strong: rgba(180, 40, 55, 0.3);
-  --text: #d4d4dc;
-  --muted: #68687a;
-  --accent: #9e2a3b;
-  --accent-bright: #c24d5e;
-  --accent-glow: rgba(158, 42, 59, 0.22);
+  --bg: #000000;
+  --surface: #070709;
+  --surface-2: #0d0d10;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(250, 204, 21, 0.45);
+  --text: #f4f4f5;
+  --muted: #71717a;
+  --accent: #facc15;
+  --accent-bright: #fde047;
+  --accent-glow: rgba(250, 204, 21, 0.14);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 }
 
 * {
@@ -19,58 +20,37 @@
 
 body {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(120, 20, 35, 0.14) 0%, transparent 55%),
-    radial-gradient(circle at 50% 100%, rgba(20, 20, 30, 0.45) 0%, var(--bg) 70%),
-    var(--bg);
+  background-color: var(--bg);
   color: var(--text);
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 20px 24px;
   position: relative;
   overflow-x: hidden;
 }
 
-/* Subtle pulsing vignette */
 .vignette {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at center, transparent 55%, rgba(0, 0, 0, 0.85) 100%);
-  animation: pulseVignette 8s ease-in-out infinite;
+  background: radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.05) 0%, transparent 55%);
   z-index: 0;
 }
 
-@keyframes pulseVignette {
-  0%, 100% { opacity: 0.75; }
-  50% { opacity: 1; }
-}
-
-/* Faint CRT scanlines */
 .scanlines {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.015) 0px,
-    rgba(255, 255, 255, 0.015) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  z-index: 1;
+  display: none;
 }
 
 .container {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 960px;
+  max-width: 1040px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .hidden {
@@ -84,7 +64,6 @@ body {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 6px;
 }
 
 .mode-switch {
@@ -101,19 +80,18 @@ body {
   color: var(--muted);
   border: none;
   padding: 6px 14px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   border-radius: 3px;
   cursor: pointer;
-  transition: color 0.2s, background 0.2s;
+  transition: color 0.15s, background 0.15s;
 }
 
 .tab-btn.active {
-  background: var(--surface-2);
-  color: #f0f0f5;
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  background: var(--accent);
+  color: #000000;
 }
 
 .utility-btns {
@@ -126,33 +104,31 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .badge {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #b84a5a;
-  background: rgba(158, 42, 59, 0.08);
+  color: var(--accent);
+  background: rgba(250, 204, 21, 0.08);
   border: 1px solid var(--border-strong);
-  padding: 4px 14px;
-  border-radius: 4px;
+  padding: 4px 12px;
+  border-radius: 3px;
 }
 
 h1 {
-  font-size: clamp(2rem, 4vw, 3.1rem);
+  font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: #ececf2;
-  text-shadow: 0 0 32px rgba(158, 42, 59, 0.25);
+  color: #ffffff;
 }
 
 .subtitle {
   color: var(--muted);
-  font-size: 0.92rem;
-  letter-spacing: 0.02em;
+  font-size: 0.9rem;
 }
 
 .controls {
@@ -167,40 +143,40 @@ h1 {
   background: var(--surface-2);
   color: var(--text);
   border: 1px solid var(--border);
-  padding: 8px 16px;
+  padding: 7px 14px;
   border-radius: 4px;
-  font-size: 0.82rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
 
 .btn:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: #151620;
-  box-shadow: 0 0 16px var(--accent-glow);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .btn:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
 .btn-sm {
-  padding: 6px 12px;
-  font-size: 0.75rem;
+  padding: 6px 11px;
+  font-size: 0.72rem;
 }
 
 .btn-accent {
-  border-color: var(--border-strong);
-  background: rgba(158, 42, 59, 0.18);
-  color: #f4d8dc;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #000000;
 }
 
 .btn-accent:hover:not(:disabled) {
-  background: rgba(158, 42, 59, 0.32);
+  background: var(--accent-bright);
+  color: #000000;
 }
 
 .custom-form {
@@ -208,7 +184,7 @@ h1 {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 6px;
   padding: 12px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -217,7 +193,7 @@ h1 {
 
 .custom-form input,
 .timer-inputs input {
-  background: var(--surface-2);
+  background: var(--bg);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -229,72 +205,69 @@ h1 {
 .custom-form input:focus,
 .timer-inputs input:focus {
   outline: none;
-  border-color: var(--border-strong);
+  border-color: var(--accent);
 }
 
 .card {
-  background: rgba(10, 10, 15, 0.92);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 22px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+  border-radius: 6px;
+  padding: 18px 20px;
 }
 
 .card + .card {
-  margin-top: 16px;
+  margin-top: 12px;
 }
 
 .card h2 {
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 700;
   color: var(--muted);
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
 }
 
-/* Progress & Milestone */
 .progress-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .progress-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
 }
 
 .progress-pct {
+  font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  color: var(--accent-bright);
+  color: var(--accent);
   font-weight: 700;
 }
 
 .progress-track {
   width: 100%;
-  height: 6px;
+  height: 5px;
   background: var(--surface-2);
-  border-radius: 3px;
+  border-radius: 2px;
   overflow: hidden;
-  border: 1px solid var(--border);
 }
 
 .progress-fill {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, #5c1620, var(--accent-bright));
-  box-shadow: 0 0 12px var(--accent-glow);
+  background: var(--accent);
   transition: width 0.1s linear;
 }
 
 .milestone-bar {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--muted);
   text-align: right;
 }
@@ -304,10 +277,9 @@ h1 {
   font-weight: 600;
 }
 
-/* Grids */
 .grid {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .breakdown-grid {
@@ -322,44 +294,45 @@ h1 {
 .total-box {
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 16px 10px;
+  border-radius: 4px;
+  padding: 14px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .value {
-  font-size: clamp(1.4rem, 2.8vw, 2.2rem);
+  font-family: var(--mono);
+  font-size: clamp(1.35rem, 2.5vw, 2rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #f0f0f5;
+  color: #ffffff;
 }
 
 .ms-value {
-  color: var(--accent-bright);
+  color: var(--accent);
 }
 
 .label {
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
 
 .total-value {
-  font-size: clamp(1.2rem, 2.2vw, 1.6rem);
+  font-family: var(--mono);
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--accent-bright);
+  color: var(--accent);
 }
 
 .total-label {
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   color: var(--muted);
-  letter-spacing: 0.03em;
 }
 
 /* Timer */
@@ -372,17 +345,17 @@ h1 {
 }
 
 .timer-display {
-  font-size: clamp(2.8rem, 7vw, 4.8rem);
+  font-family: var(--mono);
+  font-size: clamp(2.8rem, 7vw, 4.6rem);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
-  color: #f0f0f5;
-  text-shadow: 0 0 28px var(--accent-glow);
+  color: #ffffff;
 }
 
 .timer-ms {
   font-size: 0.45em;
-  color: var(--accent-bright);
+  color: var(--accent);
 }
 
 .timer-inputs {
@@ -396,7 +369,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -405,6 +378,7 @@ h1 {
 .timer-inputs input {
   width: 68px;
   text-align: center;
+  font-family: var(--mono);
 }
 
 .timer-presets,
@@ -418,18 +392,17 @@ h1 {
 .footer {
   text-align: center;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .status {
-  color: var(--accent-bright);
+  color: var(--accent);
   font-weight: 600;
 }
 
-/* Zen Mode */
 body.zen-mode .top-bar,
 body.zen-mode .controls,
 body.zen-mode .custom-form,
@@ -442,7 +415,7 @@ body.zen-mode .hide-in-zen {
   bottom: 20px;
   right: 20px;
   z-index: 10;
-  background: rgba(15, 16, 23, 0.85);
+  background: var(--surface-2);
   color: var(--muted);
   border: 1px solid var(--border);
   padding: 8px 14px;
@@ -454,8 +427,8 @@ body.zen-mode .hide-in-zen {
 }
 
 .exit-zen:hover {
-  color: var(--text);
-  border-color: var(--border-strong);
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 @media (max-width: 820px) {

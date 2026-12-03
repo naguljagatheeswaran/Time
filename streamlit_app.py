@@ -9,20 +9,31 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# Force dark, gloomy black background on the outer Streamlit frame
+# Make the Streamlit container full-bleed sharp black with no middle scrollbar
 st.markdown(
     """
     <style>
-      .stApp {
-        background-color: #040406;
+      html, body, .stApp {
+        background-color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow-x: hidden;
       }
       header[data-testid="stHeader"] {
-        background: transparent;
+        background: transparent !important;
+        height: 0 !important;
       }
       .block-container {
-        padding-top: 1rem;
-        padding-bottom: 1rem;
-        max-width: 980px;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+      iframe {
+        width: 100% !important;
+        min-height: 100vh !important;
+        border: none !important;
+        display: block !important;
       }
     </style>
     """,
@@ -34,10 +45,9 @@ css = (base_dir / "styles.css").read_text(encoding="utf-8")
 js = (base_dir / "app.js").read_text(encoding="utf-8")
 html = (base_dir / "index.html").read_text(encoding="utf-8")
 
-# Inline CSS and JS so it renders cleanly inside Streamlit's component iframe
 inlined_html = (
     html.replace('<link rel="stylesheet" href="styles.css" />', f"<style>{css}</style>")
     .replace('<script src="app.js"></script>', f"<script>{js}</script>")
 )
 
-components.html(inlined_html, height=760, scrolling=True)
+components.html(inlined_html, height=920, scrolling=False)
