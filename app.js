@@ -732,3 +732,110 @@
   renderTimer();
   requestAnimationFrame(loop);
 })();
+
+// --- 3D Infinite Sky & Drifting Clouds ---
+(() => {
+  const canvas = document.getElementById("sky-3d");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+
+  let w = 0;
+  let h = 0;
+  const STAR_COUNT = 220;
+  const CLOUD_COUNT = 14;
+  const DEPTH = 1000;
+
+  const stars = [];
+  const clouds = [];
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+
+  function initParticles() {
+    stars.length = 0;
+    for (let i = 0; i < STAR_COUNT; i++) {
+      stars.push({
+        x: (Math.random() - 0.5) * 2000,
+        y: (Math.random() - 0.5) * 2000,
+        z: Math.random() * DEPTH,
+        yellow: Math.random() < 0.25,
+      });
+    }
+    clouds.length = 0;
+    for (let i = 0; i < CLOUD_COUNT; i++) {
+      clouds.push({
+        x: (Math.random() - 0.5) * 2200,
+        y: (Math.random() - 0.5) * 1400,
+        z: Math.random() * DEPTH,
+        r: 140 + Math.random() * 180,
+        yellow: Math.random() < 0.3,
+      });
+    }
+  }
+
+  function draw() {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2;
+    const cy = h / 2;
+
+    // 3D Clouds
+    for (const c of clouds) {
+      c.z -= 0.45;
+      if (c.z <= 1) {
+        c.z = DEPTH;
+        c.x = (Math.random() - 0.5) * 2200;
+        c.y = (Math.random() - 0.5) * 1400;
+      }
+      const scale = 320 / c.z;
+      const sx = cx + c.x * scale;
+      const sy = cy + c.y * scale;
+      const sr = c.r * scale;
+      const alpha = Math.min(0.14, (1 - c.z / DEPTH) * 0.16);
+
+      const grad = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr);
+      if (c.yellow) {
+        grad.addColorStop(0, `rgba(250, 204, 21, ${alpha})`);
+      } else {
+        grad.addColorStop(0, `rgba(180, 180, 200, ${alpha})`);
+      }
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 3D Stars
+    for (const s of stars) {
+      s.z -= 1.6;
+      if (s.z <= 1) {
+        s.z = DEPTH;
+        s.x = (Math.random() - 0.5) * 2000;
+        s.y = (Math.random() - 0.5) * 2000;
+      }
+      const scale = 300 / s.z;
+      const sx = cx + s.x * scale;
+      const sy = cy + s.y * scale;
+      const size = Math.max(0.6, (1 - s.z / DEPTH) * 2.6);
+      const alpha = Math.min(1, (1 - s.z / DEPTH) * 1.1);
+
+      ctx.fillStyle = s.yellow
+        ? `rgba(250, 204, 21, ${alpha})`
+        : `rgba(255, 255, 255, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener("resize", resize);
+  resize();
+  initParticles();
+  requestAnimationFrame(draw);
+})();
