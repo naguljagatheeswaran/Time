@@ -626,3 +626,64 @@ body.zen-mode .hide-in-zen {
   border-radius: 3px;
   border: 1px solid var(--border);
 }
+
+/* Infinite Sky & Drifting Clouds */
+.sky {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1px 1px at 28% 42%, rgba(250, 204, 21, 0.35), transparent),
+    radial-gradient(1.5px 1.5px at 45% 12%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1px 1px at 67% 28%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 82% 16%, rgba(250, 204, 21, 0.3), transparent),
+    radial-gradient(1.5px 1.5px at 91% 54%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1px 1px at 19% 76%, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1px 1px at 54% 84%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 76% 72%, rgba(250, 204, 21, 0.25), transparent);
+  background-size: 420px 420px;
+  animation: twinkle 12s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  0% { opacity: 0.45; }
+  100% { opacity: 0.85; }
+}
+
+.clouds {
+  position: absolute;
+  top: -20%;
+  left: -50%;
+  width: 200%;
+  height: 140%;
+  background-repeat: repeat-x;
+  opacity: 0.22;
+}
+
+.clouds-1 {
+  background-image:
+    radial-gradient(ellipse 36% 18% at 20% 30%, rgba(255, 255, 255, 0.12), transparent 70%),
+    radial-gradient(ellipse 28% 14% at 55% 22%, rgba(250, 204, 21, 0.06), transparent 70%),
+    radial-gradient(ellipse 40% 20% at 80% 45%, rgba(255, 255, 255, 0.1), transparent 70%);
+  animation: driftClouds 90s linear infinite;
+}
+
+.clouds-2 {
+  background-image:
+    radial-gradient(ellipse 32% 16% at 35% 65%, rgba(255, 255, 255, 0.08), transparent 70%),
+    radial-gradient(ellipse 42% 18% at 72% 78%, rgba(255, 255, 255, 0.07), transparent 70%);
+  animation: driftClouds 140s linear infinite reverse;
+}
+
+@keyframes driftClouds {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(25%); }
+}
