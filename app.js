@@ -100,6 +100,7 @@
     deadlinesCard: document.getElementById("deadlines-card"),
     deadlinesList: document.getElementById("deadlines-list"),
     soundToggle: document.getElementById("sound-toggle"),
+    themeToggle: document.getElementById("theme-toggle"),
     zenToggle: document.getElementById("zen-toggle"),
     exitZen: document.getElementById("exit-zen"),
     progressPct: document.getElementById("progress-pct"),
@@ -607,6 +608,25 @@
   els.zenToggle.addEventListener("click", () => setZen(!zenMode));
   els.exitZen.addEventListener("click", () => setZen(false));
 
+  // Sky Blue Mode toggle
+  function setSkyMode(enabled) {
+    document.body.classList.toggle("sky-mode", enabled);
+    els.themeToggle.textContent = enabled ? "Black Mode" : "Sky Mode";
+    try {
+      localStorage.setItem("tc_theme_v1", enabled ? "sky" : "dark");
+    } catch {}
+  }
+
+  try {
+    if (localStorage.getItem("tc_theme_v1") === "sky") {
+      setSkyMode(true);
+    }
+  } catch {}
+
+  els.themeToggle.addEventListener("click", () => {
+    setSkyMode(!document.body.classList.contains("sky-mode"));
+  });
+
   // Pomodoro toggle
   els.pomodoroToggle.addEventListener("click", () => {
     pomoEnabled = !pomoEnabled;
@@ -776,15 +796,20 @@
   }
 
   function draw() {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
-    ctx.fillRect(0, 0, w, h);
+    const isSky = document.body.classList.contains("sky-mode");
+    if (isSky) {
+      ctx.clearRect(0, 0, w, h);
+    } else {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.fillRect(0, 0, w, h);
+    }
 
     const cx = w / 2;
     const cy = h / 2;
 
     // 3D Clouds
     for (const c of clouds) {
-      c.z -= 0.45;
+      c.z -= isSky ? 0.65 : 0.45;
       if (c.z <= 1) {
         c.z = DEPTH;
         c.x = (Math.random() - 0.5) * 2200;
@@ -794,10 +819,15 @@
       const sx = cx + c.x * scale;
       const sy = cy + c.y * scale;
       const sr = c.r * scale;
-      const alpha = Math.min(0.14, (1 - c.z / DEPTH) * 0.16);
+      const alpha = isSky
+        ? Math.min(0.32, (1 - c.z / DEPTH) * 0.36)
+        : Math.min(0.14, (1 - c.z / DEPTH) * 0.16);
 
       const grad = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr);
-      if (c.yellow) {
+      if (isSky) {
+        grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+        grad.addColorStop(0.5, `rgba(224, 242, 254, ${alpha * 0.6})`);
+      } else if (c.yellow) {
         grad.addColorStop(0, `rgba(250, 204, 21, ${alpha})`);
       } else {
         grad.addColorStop(0, `rgba(180, 180, 200, ${alpha})`);
